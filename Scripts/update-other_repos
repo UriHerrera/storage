@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 <Nitrux Latinoamericana S.C. <hello@nxos.org>>
+
+
+# -- Shell options and status.
+
+shopt -s dotglob nullglob
+status=0
+
+
+# -- Update repositories not covered by the other update scripts.
+
+update_repos() {
+    local dir=$1 child parent
+    if [[ -d "$dir/.git" || -f "$dir/.git" ]]; then
+        parent=${dir%/*}
+        if [[ -d "$dir/.git" && ${dir##*/} != .* ]] &&
+            [[ "$parent" -ef /home/uri/GitHub/KDE || "$parent" -ef "$HOME/GitHub/Nitrux" ]]; then
+            return
+        fi
+
+        printf 'Updating %s\n' "$dir"
+        git -C "$dir" pull || status=1
+        return
+    fi
+
+    for child in "$dir"/*; do
+        [[ -d "$child" && ! -L "$child" ]] || continue
+        update_repos "$child"
+    done
+}
+
+
+# -- Target directories.
+
+for root in "$HOME"/{GitHub,GitLab,Codeberg,Gitea,Git,Opencode}; do
+    [[ -d "$root" ]] && update_repos "$root"
+done
+
+
+# -- Return the update status.
+
+exit "$status"
