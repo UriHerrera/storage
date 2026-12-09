@@ -22,7 +22,8 @@ update_repos() {
         fi
 
         printf 'Updating %s\n' "$dir"
-        git -C "$dir" pull || status=1
+        git -C "$dir" pull &&
+            git -C "$dir" submodule update --init --recursive || status=1
         return
     fi
 
