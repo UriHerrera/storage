@@ -1,0 +1,77 @@
+# YAML build file
+# nx-apphub-cli 2026 (c) Nitrux Latinoamericana S.C.
+
+buildinfo:
+  name: fcitx5
+  version: 5.1.23-1
+  binarypath: /usr/bin/fcitx5
+  os-target: 7.1.0
+  distrorepo:
+    - distro: debian-snapshot
+      snapshot: 20261105T143010Z
+      release: testing
+      arch: amd64
+      components:
+        - main
+  deps:
+    - fcitx5-data
+    - fcitx5-modules
+    - libaspell15
+    - libcairo2
+    - libenchant-2-2
+    - libexpat1
+    - libfcitx5config6
+    - libfcitx5core7
+    - libfcitx5utils2
+    - libgdk-pixbuf-2.0-0
+    - libhunspell-1.7-0
+    - libpango-1.0-0
+    - libpangocairo-1.0-0
+    - librsvg2-2
+    - libuuid1
+    - libwayland-client0
+    - libwayland-cursor0
+    - libxcb-ewmh2
+    - libxcb-icccm4
+    - libxcb-imdkit1
+    - libxcb-keysyms1
+    - libxcb-randr0
+    - libxcb-util1
+    - libxcb-xfixes0
+    - libxcb-xinerama0
+    - libxcb-xkb1
+    - libxcb1
+    - libxkbcommon-x11-0
+    - libxkbcommon0
+    - libxkbfile1
+    - zlib1g
+    - fcitx5
+  runtime: uruntime
+
+apprunconf:
+  exec: /usr/bin/fcitx5
+  setpath: /usr/bin
+  setlibpath: /usr/lib
+  envvars:
+    FCITX_ADDON_DIRS: "$APPDIR/usr/lib/x86_64-linux-gnu/fcitx5"
+    FCITX_DATA_DIRS: "$APPDIR/usr/share/fcitx5"
+
+sandbox:
+  type: bwrap
+  ro-root: true
+  dev: true
+  proc: true
+  die-with-parent: true
+  bind:
+    - "$HOME:$HOME"
+    - "$XDG_RUNTIME_DIR:$XDG_RUNTIME_DIR"
+    - /dev/shm:/dev/shm
+    - /tmp:/tmp
+  bwrap-env:
+    - HOME: "$HOME"
+    - XDG_RUNTIME_DIR: "$XDG_RUNTIME_DIR"
+    - DBUS_SESSION_BUS_ADDRESS: "$DBUS_SESSION_BUS_ADDRESS"
+
+integration:
+  type: cli
+  launcher: org.fcitx.Fcitx5.desktop
