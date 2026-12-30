@@ -14,17 +14,29 @@ set -xe
 APP_ID="io.github.ilya_zlobintsev.LACT"
 SCRIPT_DIR="$(dirname "$(readlink -f "$0")")"
 
-# 1. Prefer the lact binary sitting alongside daemon.sh, then search Flatpak active deployments
-if [ -x "${SCRIPT_DIR}/lact" ]; then
-    LACT_BIN="${SCRIPT_DIR}/lact"
-elif [ -n "${FLATPAK_INSTALL_USER}" ] && [ -x "/Users/${FLATPAK_INSTALL_USER}/.local/share/flatpak/app/${APP_ID}/x86_64/stable/active/files/bin/lact" ]; then
-    LACT_BIN="/Users/${FLATPAK_INSTALL_USER}/.local/share/flatpak/app/${APP_ID}/x86_64/stable/active/files/bin/lact"
-else
-    FOUND_BIN=$(find /Users /var/lib/flatpak -maxdepth 10 -path "*/flatpak/app/${APP_ID}/*/*/active/files/bin/lact" -print -quit 2>/dev/null || true)
-    if [ -n "${FOUND_BIN}" ] && [ -x "${FOUND_BIN}" ]; then
-        LACT_BIN="${FOUND_BIN}"
-    else
-        echo "Error: Could not find lact binary inside Flatpak installation for ${APP_ID}" >&2
+# 1. Prefer the adjacent binary, then the selected user's current deployment.
+INSTALL_USER="${FLATPAK_INSTALL_USER:-${SUDO_USER:-$(id -un)}}"
+LACT_BIN="${SCRIPT_DIR}/lact"
+if [ ! -x "$LACT_BIN" ]; then
+    USER_HOME=$(getent passwd "$INSTALL_USER" | cut -d: -f6)
+    ROOTS=()
+    if [ "$INSTALL_USER" = "$(id -un)" ]; then
+        ROOTS+=("${FLATPAK_USER_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/flatpak}")
+    elif [ -n "$USER_HOME" ]; then
+        ROOTS+=("$USER_HOME/.local/share/flatpak")
+    fi
+    ROOTS+=("${FLATPAK_SYSTEM_DIR:-/var/lib/flatpak}")
+    for ROOT in "${ROOTS[@]}"; do
+        for BIN in "$ROOT/app/$APP_ID/current/active/files/bin/lact" \
+                   "$ROOT/app/$APP_ID/"*/stable/active/files/bin/lact; do
+            if [ -x "$BIN" ]; then
+                LACT_BIN="$BIN"
+                break 2
+            fi
+        done
+    done
+    if [ ! -x "$LACT_BIN" ]; then
+        echo "Error: Could not find $APP_ID for $INSTALL_USER or in the system installation" >&2
         exit 1
     fi
 fi
